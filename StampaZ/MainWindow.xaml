@@ -1,13 +1,11 @@
 <Window x:Class="StampaZ.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="StampaZ – štampa setova redom" Width="640" Height="720"
-        MinWidth="560" MinHeight="600" WindowStartupLocation="CenterScreen"
+        Title="StampaZ – štampa redom" Width="780" Height="760"
+        MinWidth="640" MinHeight="560" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="13">
-    <Grid Margin="14">
+    <Grid Margin="12">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -15,79 +13,127 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <!-- Folder -->
-        <StackPanel Grid.Row="0">
-            <TextBlock Style="{StaticResource Label}" Margin="0,0,0,4"
-                       Text="Folder sa dokumentima (pretražuju se i podfolderi)"/>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Izaberi..." Margin="6,0,0,0" Click="IzaberiFolder_Click"/>
-                <TextBox x:Name="FolderBox" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,3"/>
-            </DockPanel>
-            <TextBlock x:Name="FolderInfo" Foreground="Gray" Margin="0,3,0,0"/>
-        </StackPanel>
+        <!-- ============ SETOVI PO BROJU ============ -->
+        <Expander x:Name="SetoviExpander" Grid.Row="0" Header="Setovi po broju u nazivu fajla" FontWeight="SemiBold"
+                  Margin="0,0,0,8">
+            <Grid Margin="4,6,0,0" TextElement.FontWeight="Normal">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="230"/>
+                </Grid.ColumnDefinitions>
 
-        <!-- Setovi -->
-        <StackPanel Grid.Row="1">
-            <TextBlock Style="{StaticResource Label}" Text="Setovi za štampu (npr. 73   ili   73-80   ili   73, 75, 90-95)"/>
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="▶" ToolTip="Sledeći set" Margin="6,0,0,0" Click="Sledeci_Click"/>
-                <Button DockPanel.Dock="Right" Content="◀" ToolTip="Prethodni set" Margin="6,0,0,0" Click="Prethodni_Click"/>
-                <TextBox x:Name="SetoviBox" FontSize="16" Padding="4,3" VerticalContentAlignment="Center"
-                         TextChanged="SetoviBox_TextChanged" PreviewKeyDown="SetoviBox_KeyDown"/>
-            </DockPanel>
-        </StackPanel>
+                <StackPanel Grid.Column="0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Izaberi..." Margin="6,0,0,0" Click="IzaberiFolder_Click"/>
+                        <Button DockPanel.Dock="Right" Content="⟳" ToolTip="Ponovo učitaj folder" Margin="6,0,0,0" Click="Osvezi_Click"/>
+                        <TextBox x:Name="FolderBox" IsReadOnly="True" VerticalContentAlignment="Center" Padding="4,3"
+                                 ToolTip="Folder sa dokumentima (pretražuju se i podfolderi)"/>
+                    </DockPanel>
+                    <TextBlock x:Name="FolderInfo" Foreground="Gray" Margin="0,3,0,8" TextWrapping="Wrap"/>
 
-        <!-- Redosled + stampac -->
-        <Grid Grid.Row="2">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
+                    <TextBlock Text="Setovi (npr. 73   ili   73-80   ili   73, 75, 90-95)" Margin="0,0,0,3"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="▶" ToolTip="Sledeći set (strelica gore)" Margin="6,0,0,0" Click="Sledeci_Click"/>
+                        <Button DockPanel.Dock="Right" Content="◀" ToolTip="Prethodni set (strelica dole)" Margin="6,0,0,0" Click="Prethodni_Click"/>
+                        <TextBox x:Name="SetoviBox" FontSize="16" Padding="4,3" VerticalContentAlignment="Center"
+                                 PreviewKeyDown="SetoviBox_KeyDown" TextChanged="SetoviBox_TextChanged"/>
+                    </DockPanel>
+                    <TextBlock x:Name="SetoviInfo" Foreground="#C62828" Margin="0,3,0,0" TextWrapping="Wrap"/>
 
-            <StackPanel Grid.Column="0">
-                <TextBlock Style="{StaticResource Label}" Text="Redosled u okviru seta"/>
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Margin="6,0,0,0">
-                        <Button Content="▲" Margin="0,0,0,4" Click="Gore_Click"/>
-                        <Button Content="▼" Margin="0" Click="Dole_Click"/>
-                    </StackPanel>
-                    <ListBox x:Name="RedosledList" Height="74"/>
-                </DockPanel>
-            </StackPanel>
-
-            <StackPanel Grid.Column="2">
-                <TextBlock Style="{StaticResource Label}" Text="Štampač"/>
-                <ComboBox x:Name="StampacCombo"/>
-                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                    <TextBlock Text="Broj kopija:" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <TextBox x:Name="KopijeBox" Width="44" Text="1" HorizontalContentAlignment="Center" Padding="2,2"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="🖨  Štampaj set (Enter)" FontWeight="SemiBold" Click="StampajSet_Click"
+                                ToolTip="Zameni red ovim setovima i odmah štampaj"/>
+                        <Button Content="+ Dodaj u red" Click="DodajSet_Click"/>
+                        <CheckBox x:Name="SledeciCheck" Content="posle štampe pređi na sledeći set"
+                                  VerticalAlignment="Center" Margin="6,0,0,0"/>
+                    </WrapPanel>
                 </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Redosled u okviru seta (štikliraj šta se štampa)" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Margin="6,0,0,0">
+                            <Button Content="▲" Margin="0,0,0,4" Click="VrstaGore_Click"/>
+                            <Button Content="▼" Margin="0" Click="VrstaDole_Click"/>
+                        </StackPanel>
+                        <ListBox x:Name="VrsteList" Height="132">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox Content="{Binding Naziv}" IsChecked="{Binding Ukljuceno}"
+                                              Checked="Vrsta_Promena" Unchecked="Vrsta_Promena"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </StackPanel>
+            </Grid>
+        </Expander>
+
+        <!-- ============ ALATI ZA RED ============ -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="▲" ToolTip="Pomeri gore (Ctrl+↑)" Click="Gore_Click"/>
+                <Button Content="▼" ToolTip="Pomeri dole (Ctrl+↓)" Click="Dole_Click"/>
+                <Button Content="Sortiraj" ToolTip="Po nazivu fajla" Click="Sortiraj_Click"/>
+                <Button Content="Ukloni" ToolTip="Ukloni izabrane (Delete)" Click="Ukloni_Click"/>
+                <Button Content="Očisti" Margin="0" Click="Ocisti_Click"/>
             </StackPanel>
+            <WrapPanel>
+                <Button Content="+ Fajlovi..." Click="DodajFajlove_Click"/>
+                <Button Content="+ Folder..." Click="DodajFolder_Click"/>
+                <Button x:Name="ListeBtn" Content="Liste ▾" Click="Liste_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Sačuvaj red kao listu..." Click="SacuvajListu_Click"/>
+                            <MenuItem Header="Učitaj listu..." Click="UcitajListu_Click"/>
+                            <Separator/>
+                            <MenuItem Header="Dodaj StampaZ u meni „Pošalji u“ (Explorer)" Click="PosaljiU_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </WrapPanel>
+        </DockPanel>
+
+        <!-- ============ RED ZA STAMPU ============ -->
+        <Grid Grid.Row="2">
+            <ListView x:Name="RedList" AllowDrop="True" Drop="Red_Drop" DragOver="Red_DragOver"
+                      PreviewKeyDown="Red_KeyDown" SelectionMode="Extended">
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="#" Width="40" DisplayMemberBinding="{Binding Redni}"/>
+                        <GridViewColumn Header="" Width="54" DisplayMemberBinding="{Binding Status}"/>
+                        <GridViewColumn Header="Fajl" Width="420" DisplayMemberBinding="{Binding Naziv}"/>
+                        <GridViewColumn Header="Tip" Width="56" DisplayMemberBinding="{Binding Tip}"/>
+                        <GridViewColumn Header="Folder" Width="150" DisplayMemberBinding="{Binding Folder}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <TextBlock x:Name="PrazanRed" IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextAlignment="Center" Foreground="Gray" FontSize="14"
+                       Text="Red za štampu je prazan.&#10;&#10;Prevuci fajlove ili foldere ovde, dodaj ih dugmetom,&#10;ili upiši setove gore.&#10;&#10;Word, Excel, PDF i slike – štampaju se tačno ovim redom."/>
         </Grid>
 
-        <TextBlock Grid.Row="3" Style="{StaticResource Label}" x:Name="PregledNaslov" Text="Redosled štampe"/>
+        <!-- ============ STATUS ============ -->
+        <StackPanel Grid.Row="3" Margin="0,6,0,0">
+            <TextBlock x:Name="StatusText" Text=" "/>
+            <ProgressBar x:Name="Napredak" Height="6" Margin="0,4,0,0"/>
+        </StackPanel>
 
-        <ListBox Grid.Row="4" x:Name="PregledList" FontFamily="Consolas" FontSize="12">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <TextBlock x:Name="T" Text="{Binding Prikaz}"/>
-                    <DataTemplate.Triggers>
-                        <DataTrigger Binding="{Binding Nedostaje}" Value="True">
-                            <Setter TargetName="T" Property="Foreground" Value="#C62828"/>
-                        </DataTrigger>
-                    </DataTemplate.Triggers>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-
-        <ProgressBar Grid.Row="5" x:Name="Napredak" Height="8" Margin="0,8,0,0"/>
-
-        <DockPanel Grid.Row="6" Margin="0,10,0,0" LastChildFill="False">
-            <Button x:Name="StampajBtn" DockPanel.Dock="Left" Content="🖨  Štampaj" FontWeight="SemiBold"
-                    Padding="18,7" Click="Stampaj_Click"/>
-            <Button x:Name="ProveriBtn" DockPanel.Dock="Left" Content="Osveži folder" Click="Osvezi_Click"/>
-            <Button x:Name="ZaustaviBtn" DockPanel.Dock="Right" Content="Zaustavi" Margin="0" IsEnabled="False" Click="Zaustavi_Click"/>
+        <!-- ============ STAMPA ============ -->
+        <DockPanel Grid.Row="4" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="StampajBtn" Content="🖨  Štampaj sve" FontWeight="SemiBold" Padding="18,7" Click="StampajSve_Click"/>
+                <Button x:Name="ZaustaviBtn" Content="Zaustavi" Margin="0" IsEnabled="False" Click="Zaustavi_Click"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Štampač:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <ComboBox x:Name="StampacCombo" Width="220"/>
+                <TextBlock Text="Kopije:" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                <TextBox x:Name="KopijeBox" Width="36" Text="1" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                <CheckBox x:Name="SlozenoCheck" Content="složeno" VerticalAlignment="Center" Margin="8,0,0,0"
+                          ToolTip="Uključeno: ceo red pa ponovo (1,2,3, 1,2,3)&#10;Isključeno: svaki dokument više puta zaredom (1,1, 2,2, 3,3)"/>
+            </StackPanel>
         </DockPanel>
     </Grid>
 </Window>

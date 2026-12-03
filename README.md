@@ -1,13 +1,32 @@
 # StampaZ
 
-Štampa setove dokumenata (Istraživanje, Narudžbenica, Zapisnik) **redom**, bez ručnog traženja po folderu.
+Šalje više dokumenata na štampač **tačno redom** – Word, Excel, PDF i slike.
 
-- Izaberi folder (pretražuju se i podfolderi, npr. `0_Istrazivanja`, `1_Zapisnici`, `2_Narudzbenice`).
-- Upiši set: `73`, opseg `73-80` ili listu `73, 75, 90-95`. ◀ ▶ (ili strelice gore/dole) prelaze na prethodni/sledeći set, Enter štampa.
-- Redosled u okviru seta se podešava strelicama ▲ ▼.
-- Fajlovi se prepoznaju po nazivu: `Istrazivanje_073_...docx`, `Narudzbenica_073_...docx`, `Zapisnik_073_...docx`.
+## Red za štampu
+- **+ Fajlovi / + Folder**, ili prevuci fajlove i foldere iz Explorer-a u listu.
+- **Pošalji u**: *Liste ▾ → Dodaj StampaZ u meni „Pošalji u“*; posle toga u Explorer-u
+  desni klik na fajlove → *Pošalji u → StampaZ* (dodaje se i u već otvoren prozor).
+- Redosled: ▲ ▼ (ili Ctrl+↑/↓), *Sortiraj* po nazivu, *Ukloni* (Delete), *Očisti*.
+- **Liste**: sačuvaj red kao listu (.txt) i učitaj je kasnije za ponovnu štampu.
 
-Štampa ide preko Microsoft Word-a: svaki dokument se šalje tek kada je prethodni potpuno prosleđen štampaču,
-pa izlaze tačno redom. Izabrani štampač važi samo za StampaZ i ne menja podrazumevani štampač u Windows-u.
+## Setovi po broju u nazivu
+Izaberi folder; fajlovi se grupišu po **prvom broju u nazivu**, a tekst ispred broja je *vrsta*:
 
-Zahtevi: Windows 10/11, Microsoft Word.
+| Fajl | Vrsta | Set |
+|---|---|---|
+| `Istrazivanje_073_MTC.docx` | Istrazivanje | 73 |
+| `Zapisnik_073_MTC.docx` | Zapisnik | 73 |
+| `Ucenik 12 - Petar.pdf` | Ucenik | 12 |
+
+Upiši `73`, `73-80` ili `73, 75, 90-95` → **Enter** štampa (◀ ▶ ili ↑/↓ za sledeći/prethodni set).
+Redosled vrsta u setu se podešava ▲ ▼, a štikliranjem biraš koje se vrste štampaju.
+
+## Štampa
+- **Word** (doc, docx, rtf, odt, txt) i **Excel** (xls, xlsx, csv, ods) preko Microsoft Office-a.
+- **PDF** i **slike** (jpg, png, bmp, gif, tif) štampa sam program, bez Adobe Reader-a
+  (uklapa stranu u papir, položene strane rotira).
+- Svaki dokument se šalje tek kada je prethodni u celosti predat štampaču → izlaze redom.
+- **Kopije**: *složeno* = ceo red pa ponovo (1,2,3, 1,2,3); bez toga = 1,1, 2,2, 3,3.
+- Izabrani štampač važi samo za StampaZ; podrazumevani štampač u Windows-u se ne menja.
+
+Zahtevi: Windows 10/11; za Word/Excel fajlove Microsoft Office.
