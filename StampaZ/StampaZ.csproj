@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>StampaZ</AssemblyName>
+    <RootNamespace>StampaZ</RootNamespace>
+    <Version>1.0.0</Version>
+    <Product>StampaZ</Product>
+    <Description>Stampa istrazivanja, narudzbenica i zapisnika po setovima, redom</Description>
+  </PropertyGroup>
+
+</Project>
