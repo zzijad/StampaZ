@@ -19,6 +19,8 @@ public class Setovi
 
     public IReadOnlyCollection<int> Brojevi => _po.Keys;
     public List<string> Vrste { get; } = new();
+    /// <summary>Svi podrzani fajlovi iz foldera (i oni bez broja u nazivu), prirodno sortirani.</summary>
+    public List<string> SviFajlovi { get; private set; } = new();
     public int BrojFajlova { get; private set; }
 
     public static Setovi Ucitaj(string folder)
@@ -29,6 +31,7 @@ public class Setovi
             .Where(StavkaReda.JePodrzan)
             .OrderBy(f => Path.GetFileName(f), Prirodno.Poredjenje)
             .ToList();
+        s.SviFajlovi = fajlovi;
 
         foreach (var f in fajlovi)
         {
@@ -64,6 +67,62 @@ public class Setovi
             else if (Vrste.Count <= 12) nedostaje.Add($"{set:000}: nema „{v}“");
         }
         return rezultat;
+    }
+
+    // ------------------------------------------------ pretraga po recima
+
+    /// <summary>Mala slova, bez kvacica (š->s, č->c, ć->c, ž->z, đ->dj), ćirilica u latinicu.</summary>
+    public static string Normalizuj(string t)
+    {
+        t = Preslovi(t.ToLowerInvariant()).Replace("đ", "dj");
+        var sb = new System.Text.StringBuilder(t.Length);
+        foreach (var ch in t.Normalize(System.Text.NormalizationForm.FormD))
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(ch);
+        return sb.ToString();
+    }
+
+    static readonly Dictionary<char, string> Cir = new()
+    {
+        ['а'] = "a", ['б'] = "b", ['в'] = "v", ['г'] = "g", ['д'] = "d", ['ђ'] = "dj", ['е'] = "e", ['ж'] = "z",
+        ['з'] = "z", ['и'] = "i", ['ј'] = "j", ['к'] = "k", ['л'] = "l", ['љ'] = "lj", ['м'] = "m", ['н'] = "n",
+        ['њ'] = "nj", ['о'] = "o", ['п'] = "p", ['р'] = "r", ['с'] = "s", ['т'] = "t", ['ћ'] = "c", ['у'] = "u",
+        ['ф'] = "f", ['х'] = "h", ['ц'] = "c", ['ч'] = "c", ['џ'] = "dz", ['ш'] = "s",
+    };
+
+    static string Preslovi(string t)
+    {
+        if (!t.Any(Cir.ContainsKey)) return t;
+        var sb = new System.Text.StringBuilder(t.Length);
+        foreach (var ch in t) sb.Append(Cir.TryGetValue(ch, out var l) ? l : ch.ToString());
+        return sb.ToString();
+    }
+
+    /// <summary>Reci za pretragu; navodnici drze frazu zajedno ("telekom srbija").</summary>
+    public static List<string> Reci(string tekst)
+    {
+        var reci = new List<string>();
+        foreach (Match m in Regex.Matches(tekst, "\"([^\"]+)\"|(\\S+)"))
+        {
+            var r = Normalizuj((m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value).Trim());
+            if (r != "") reci.Add(r);
+        }
+        return reci;
+    }
+
+    /// <summary>Naziv odgovara ako sadrzi SVE reci (bilo kojim redom). Rec sa "-" ispred iskljucuje.</summary>
+    public static bool Odgovara(string naziv, List<string> reci)
+    {
+        var n = Normalizuj(naziv).Replace('_', ' ');
+        foreach (var r in reci)
+        {
+            if (r.Length > 1 && r[0] == '-')
+            {
+                if (n.Contains(r[1..].Replace('_', ' '))) return false;
+            }
+            else if (!n.Contains(r.Replace('_', ' '))) return false;
+        }
+        return true;
     }
 
     /// <summary>"73, 75, 80-90" -> lista setova redom kako su upisani.</summary>

@@ -22,8 +22,25 @@ public class VrstaStavka : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
+public class Rezultat : INotifyPropertyChanged
+{
+    public Rezultat(string putanja) { Putanja = putanja; }
+    public string Putanja { get; }
+    public string Naziv => Path.GetFileName(Putanja);
+    public string Folder => Path.GetFileName(Path.GetDirectoryName(Putanja)) ?? "";
+    bool _oznacen = true;
+    public bool Oznacen
+    {
+        get => _oznacen;
+        set { _oznacen = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Oznacen))); }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
 public partial class MainWindow : Window
 {
+    readonly ObservableCollection<Rezultat> _rez = new();
+    List<string> _nedostaje = new();
     readonly ObservableCollection<StavkaReda> _red = new();
     readonly ObservableCollection<VrstaStavka> _vrste = new();
     readonly Podesavanja _pod = Podesavanja.Ucitaj();
@@ -36,6 +53,7 @@ public partial class MainWindow : Window
 
         RedList.ItemsSource = _red;
         VrsteList.ItemsSource = _vrste;
+        RezultatiList.ItemsSource = _rez;
         _red.CollectionChanged += (_, _) => Prenumerisi();
 
         UcitajStampace();
@@ -49,9 +67,11 @@ public partial class MainWindow : Window
             FolderBox.Text = _pod.Folder;
             UcitajSetove();
         }
-        else FolderInfo.Text = "Izaberi folder u kome su fajlovi sa brojem u nazivu (npr. Zapisnik_073_....docx).";
+        else FolderInfo.Text = "Izaberi folder sa dokumentima.";
 
         SetoviBox.Text = _pod.PoslednjiSetovi ?? "";
+        PretragaBox.Text = _pod.PoslednjaPretraga ?? "";
+        OsveziRezultate();
         Prenumerisi();
         Loaded += (_, _) => { if (SetoviExpander.IsExpanded) { SetoviBox.Focus(); SetoviBox.SelectAll(); } };
         Closing += (_, e) =>
@@ -253,11 +273,11 @@ public partial class MainWindow : Window
         }
     }
 
-    // ================================================================ Setovi po broju
+    // ================================================================ Iz foldera: setovi i pretraga
 
     void IzaberiFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dlg = new OpenFolderDialog { Title = "Folder sa numerisanim fajlovima" };
+        var dlg = new OpenFolderDialog { Title = "Folder sa dokumentima" };
         if (Directory.Exists(FolderBox.Text)) dlg.InitialDirectory = FolderBox.Text;
         if (dlg.ShowDialog(this) == true)
         {
@@ -278,12 +298,12 @@ public partial class MainWindow : Window
         {
             _setovi = Setovi.Ucitaj(FolderBox.Text);
         }
-        catch (Exception ex) { FolderInfo.Text = "Ne mogu da pročitam folder: " + ex.Message; return; }
+        catch (Exception ex) { FolderInfo.Text = "Ne mogu da pročitam folder: " + ex.Message; OsveziRezultate(); return; }
 
-        FolderInfo.Text = _setovi.Brojevi.Count == 0
-            ? "U folderu nema fajlova sa brojem u nazivu."
-            : $"{_setovi.BrojFajlova} fajlova, {_setovi.Brojevi.Count} setova " +
-              $"(od {_setovi.Brojevi.Min():000} do {_setovi.Brojevi.Max():000}), vrsta: {_setovi.Vrste.Count}";
+        FolderInfo.Text = _setovi.SviFajlovi.Count == 0
+            ? "U folderu nema podržanih fajlova."
+            : $"{_setovi.SviFajlovi.Count} fajlova" + (_setovi.Brojevi.Count == 0 ? "" :
+                $", {_setovi.Brojevi.Count} setova (od {_setovi.Brojevi.Min():000} do {_setovi.Brojevi.Max():000}), vrsta: {_setovi.Vrste.Count}");
 
         // sacuvani redosled vrsta, pa nove (abecedno)
         var vrste = _pod.RedosledVrsta.Where(v => _setovi.Vrste.Contains(v, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -291,7 +311,7 @@ public partial class MainWindow : Window
         foreach (var v in vrste)
             _vrste.Add(new VrstaStavka(v, !_pod.IskljuceneVrste.Contains(v, StringComparer.OrdinalIgnoreCase)));
         if (_vrste.Count > 0) VrsteList.SelectedIndex = 0;
-        OsveziInfoSetova();
+        OsveziRezultate();
     }
 
     void VrstaGore_Click(object sender, RoutedEventArgs e) => PomeriVrstu(-1);
@@ -305,58 +325,158 @@ public partial class MainWindow : Window
         _vrste.Move(i, j);
         VrsteList.SelectedIndex = j;
         Sacuvaj();
-        OsveziInfoSetova();
+        OsveziRezultate();
     }
 
     void Vrsta_Promena(object sender, RoutedEventArgs e)
     {
         Sacuvaj();
-        OsveziInfoSetova();
+        OsveziRezultate();
     }
 
-    List<string> FajloviIzSetova(out List<string> nedostaje, out string? greska)
+    void Kriterijum_TextChanged(object sender, TextChangedEventArgs e) => OsveziRezultate();
+
+    void ObrisiPretragu_Click(object sender, RoutedEventArgs e)
     {
-        nedostaje = new List<string>();
-        var fajlovi = new List<string>();
-        var brojevi = Setovi.Parsiraj(SetoviBox.Text, out greska);
-        if (_setovi == null || greska != null) return fajlovi;
-        var redosled = _vrste.Select(v => v.Naziv).ToList();
-        var ukljucene = _vrste.Where(v => v.Ukljuceno).Select(v => v.Naziv).ToList();
-        foreach (var b in brojevi) fajlovi.AddRange(_setovi.FajloviSeta(b, redosled, ukljucene, nedostaje));
-        return fajlovi;
+        PretragaBox.Clear();
+        PretragaBox.Focus();
     }
 
-    void SetoviBox_TextChanged(object sender, TextChangedEventArgs e) => OsveziInfoSetova();
-
-    void OsveziInfoSetova()
+    /// <summary>
+    /// Izlistava fajlove po kriterijumima:
+    ///  - samo setovi  -> fajlovi tih setova, po redosledu vrsta
+    ///  - samo pretraga -> svi fajlovi iz foldera ciji naziv sadrzi sve reci
+    ///  - oba          -> fajlovi setova koji sadrze reci
+    /// </summary>
+    void OsveziRezultate()
     {
-        if (SetoviInfo == null) return;
-        if (_setovi == null) { SetoviInfo.Text = ""; return; }
-        var fajlovi = FajloviIzSetova(out var nedostaje, out var greska);
+        if (RezultatiInfo == null) return;
+        _rez.Clear();
+        _nedostaje = new List<string>();
+        RezultatiInfo.Foreground = System.Windows.Media.Brushes.Gray;
+
+        if (_setovi == null) { RezultatiInfo.Text = "Izaberi folder."; OsveziDugmad(); return; }
+
+        var brojevi = Setovi.Parsiraj(SetoviBox.Text, out var greska);
         if (greska != null)
         {
-            SetoviInfo.Foreground = System.Windows.Media.Brushes.Firebrick;
-            SetoviInfo.Text = greska;
+            RezultatiInfo.Foreground = System.Windows.Media.Brushes.Firebrick;
+            RezultatiInfo.Text = "Setovi: " + greska;
+            OsveziDugmad();
             return;
         }
-        if (nedostaje.Count > 0)
+        var reci = Setovi.Reci(PretragaBox.Text);
+
+        IEnumerable<string> fajlovi;
+        if (brojevi.Count > 0)
         {
-            SetoviInfo.Foreground = System.Windows.Media.Brushes.Firebrick;
-            SetoviInfo.Text = "⚠ " + string.Join(";  ", nedostaje.Take(4)) +
-                              (nedostaje.Count > 4 ? $"  … (još {nedostaje.Count - 4})" : "");
+            var redosled = _vrste.Select(v => v.Naziv).ToList();
+            var ukljucene = _vrste.Where(v => v.Ukljuceno).Select(v => v.Naziv).ToList();
+            var lista = new List<string>();
+            foreach (var b in brojevi) lista.AddRange(_setovi.FajloviSeta(b, redosled, ukljucene, _nedostaje));
+            fajlovi = lista;
+        }
+        else if (reci.Count > 0) fajlovi = _setovi.SviFajlovi;
+        else
+        {
+            RezultatiInfo.Text = "Upiši setove i/ili reči za pretragu – odgovarajući fajlovi će se izlistati ovde.";
+            OsveziDugmad();
+            return;
+        }
+
+        if (reci.Count > 0)
+        {
+            fajlovi = fajlovi.Where(f => Setovi.Odgovara(Path.GetFileNameWithoutExtension(f), reci));
+            _nedostaje.Clear(); // uz pretragu "nedostaje" nema smisla
+        }
+
+        const int Max = 3000;
+        var sve = fajlovi.ToList();
+        foreach (var f in sve.Take(Max)) _rez.Add(new Rezultat(f));
+
+        if (_nedostaje.Count > 0)
+        {
+            RezultatiInfo.Foreground = System.Windows.Media.Brushes.Firebrick;
+            RezultatiInfo.Text = $"{_rez.Count} fajl(ova).  ⚠ " + string.Join(";  ", _nedostaje.Take(3)) +
+                                 (_nedostaje.Count > 3 ? $"  … (još {_nedostaje.Count - 3})" : "");
         }
         else
         {
-            SetoviInfo.Foreground = System.Windows.Media.Brushes.Gray;
-            SetoviInfo.Text = fajlovi.Count > 0 ? $"{fajlovi.Count} fajl(ova) spremno za štampu." : "";
+            RezultatiInfo.Text = _rez.Count == 0 ? "Nema fajlova koji odgovaraju."
+                : $"{_rez.Count} fajl(ova) – svi označeni" + (sve.Count > Max ? $" (prikazano prvih {Max} od {sve.Count})" : "");
+        }
+        OsveziDugmad();
+    }
+
+    void Oznaka_Promena(object sender, RoutedEventArgs e)
+    {
+        if (_nedostaje.Count == 0 && _rez.Count > 0)
+        {
+            var n = _rez.Count(r => r.Oznacen);
+            RezultatiInfo.Text = $"{_rez.Count} fajl(ova), označeno {n}";
+        }
+        OsveziDugmad();
+    }
+
+    void OsveziDugmad()
+    {
+        var ima = _rez.Any(r => r.Oznacen);
+        StampajOznaceneBtn.IsEnabled = ima;
+        DodajOznaceneBtn.IsEnabled = ima;
+    }
+
+    void OznaciSve_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _rez) r.Oznacen = true;
+        Oznaka_Promena(sender, e);
+    }
+
+    void Ponisti_Click(object sender, RoutedEventArgs e)
+    {
+        foreach (var r in _rez) r.Oznacen = false;
+        Oznaka_Promena(sender, e);
+    }
+
+    void Rezultati_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Space)
+        {
+            var izabrani = RezultatiList.SelectedItems.Cast<Rezultat>().ToList();
+            if (izabrani.Count == 0) return;
+            var novo = !izabrani.All(r => r.Oznacen);
+            foreach (var r in izabrani) r.Oznacen = novo;
+            Oznaka_Promena(sender, e);
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Enter) { StampajOznacene_Click(sender, e); e.Handled = true; }
+    }
+
+    void Rezultati_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (RezultatiList.SelectedItem is Rezultat r)
+        {
+            r.Oznacen = !r.Oznacen;
+            Oznaka_Promena(sender, e);
         }
     }
 
     void SetoviBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter) { StampajSet_Click(sender, e); e.Handled = true; }
+        if (e.Key == Key.Enter) { StampajOznacene_Click(sender, e); e.Handled = true; }
         else if (e.Key == Key.Up) { PomeriSet(+1); e.Handled = true; }
         else if (e.Key == Key.Down) { PomeriSet(-1); e.Handled = true; }
+    }
+
+    void PretragaBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { StampajOznacene_Click(sender, e); e.Handled = true; }
+        else if (e.Key == Key.Down && _rez.Count > 0)
+        {
+            RezultatiList.SelectedIndex = 0;
+            RezultatiList.UpdateLayout();
+            (RezultatiList.ItemContainerGenerator.ContainerFromIndex(0) as ListViewItem)?.Focus();
+            e.Handled = true;
+        }
     }
 
     void Sledeci_Click(object sender, RoutedEventArgs e) => PomeriSet(+1);
@@ -380,14 +500,12 @@ public partial class MainWindow : Window
         SetoviBox.CaretIndex = SetoviBox.Text.Length;
     }
 
-    bool DodajSetUred(bool zameni)
+    bool DodajOznaceneUred(bool zameni)
     {
-        if (_setovi == null) { SetoviInfo.Text = "Prvo izaberi folder."; return false; }
-        var fajlovi = FajloviIzSetova(out var nedostaje, out var greska);
-        if (greska != null) { SetoviInfo.Text = greska; return false; }
-        if (fajlovi.Count == 0) { SetoviInfo.Text = "Nema fajlova za upisane setove."; return false; }
-        if (nedostaje.Count > 0 && MessageBox.Show(this,
-                "Nedostaje:\n" + string.Join("\n", nedostaje.Take(15)) + (nedostaje.Count > 15 ? "\n…" : "") +
+        var fajlovi = _rez.Where(r => r.Oznacen).Select(r => r.Putanja).ToList();
+        if (fajlovi.Count == 0) { RezultatiInfo.Text = "Ništa nije označeno."; return false; }
+        if (_nedostaje.Count > 0 && MessageBox.Show(this,
+                "Nedostaje:\n" + string.Join("\n", _nedostaje.Take(15)) + (_nedostaje.Count > 15 ? "\n…" : "") +
                 "\n\nNastaviti sa ostalim fajlovima?", "StampaZ",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
             return false;
@@ -396,20 +514,23 @@ public partial class MainWindow : Window
         return true;
     }
 
-    void DodajSet_Click(object sender, RoutedEventArgs e)
+    void DodajOznacene_Click(object sender, RoutedEventArgs e)
     {
         if (_cts != null) return;
-        if (DodajSetUred(zameni: false)) StatusText.Text = "Set dodat u red.";
+        var n = _rez.Count(r => r.Oznacen);
+        if (DodajOznaceneUred(zameni: false)) StatusText.Text = $"Dodato u red: {n} fajl(ova).";
     }
 
-    async void StampajSet_Click(object sender, RoutedEventArgs e)
+    async void StampajOznacene_Click(object sender, RoutedEventArgs e)
     {
-        if (_cts != null) return;
-        if (!DodajSetUred(zameni: true)) return;
+        if (_cts != null || !StampajOznaceneBtn.IsEnabled) return;
+        var poSetovima = Setovi.Parsiraj(SetoviBox.Text, out _).Count > 0;
+        var izvor = sender as IInputElement;
+        if (!DodajOznaceneUred(zameni: true)) return;
         var uspeh = await StampajAsync();
-        if (uspeh && SledeciCheck.IsChecked == true) PomeriSet(+1);
-        SetoviBox.Focus();
-        SetoviBox.SelectAll();
+        if (uspeh && poSetovima && SledeciCheck.IsChecked == true) PomeriSet(+1);
+        if (izvor == PretragaBox) { PretragaBox.Focus(); PretragaBox.SelectAll(); }
+        else { SetoviBox.Focus(); SetoviBox.SelectAll(); }
     }
 
     // ================================================================ Stampa
@@ -505,6 +626,7 @@ public partial class MainWindow : Window
         _pod.PredjiNaSledeci = SledeciCheck.IsChecked == true;
         _pod.SetoviOtvoreni = SetoviExpander.IsExpanded;
         _pod.PoslednjiSetovi = SetoviBox.Text;
+        _pod.PoslednjaPretraga = PretragaBox.Text;
         _pod.Sacuvaj();
     }
 }

@@ -9,6 +9,12 @@
 - Redosled: ▲ ▼ (ili Ctrl+↑/↓), *Sortiraj* po nazivu, *Ukloni* (Delete), *Očisti*.
 - **Liste**: sačuvaj red kao listu (.txt) i učitaj je kasnije za ponovnu štampu.
 
+## Iz foldera: pretraga po nazivu
+Upiši jednu ili više reči (npr. `Zmaga`, `Telekom 298`, `Zapisnik -Winsoft`) – program **izlista sve fajlove**
+iz foldera čiji naziv sadrži sve reči. Mala/velika slova, kvačice i ćirilica nisu bitni; reč sa `-` isključuje,
+`"fraza u navodnicima"` traži tačan niz. Štikliraj šta ti treba → **Štampaj označene** (Enter) ili **Dodaj u red**.
+Pretraga se može kombinovati sa setovima (npr. setovi `100-200` + `Zmaga`).
+
 ## Setovi po broju u nazivu
 Izaberi folder; fajlovi se grupišu po **prvom broju u nazivu**, a tekst ispred broja je *vrsta*:
 

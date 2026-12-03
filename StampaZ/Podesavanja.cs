@@ -14,6 +14,7 @@ public class Podesavanja
     public bool PredjiNaSledeci { get; set; } = true;
     public bool SetoviOtvoreni { get; set; } = true;
     public string? PoslednjiSetovi { get; set; }
+    public string? PoslednjaPretraga { get; set; }
 
     public static string FolderPodesavanja => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StampaZ");
