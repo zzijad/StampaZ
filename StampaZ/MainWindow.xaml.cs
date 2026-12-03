@@ -819,7 +819,7 @@ public partial class MainWindow : Window
             if (q.IsOffline) return "Štampač je isključen ili nije povezan (offline).";
             if (q.IsNotAvailable) return "Štampač nije dostupan.";
             if (q.IsPaused) return "Štampač je pauziran u Windows-u.";
-            if (q.IsPaperOut) return "U štampaču nema papira.";
+            if (q.IsOutOfPaper) return "U štampaču nema papira.";
             if (q.IsPaperJammed) return "U štampaču je zaglavljen papir.";
             if (q.IsDoorOpened) return "Štampač je otvoren.";
             if (q.IsInError) return "Štampač javlja grešku.";
