@@ -35,7 +35,7 @@ public static class ImeDijalog
             Padding = new Thickness(24, 20, 24, 20),
             Margin = new Thickness(20),
             Child = sadrzaj,
-            Effect = new DropShadowEffect { BlurRadius = 30, ShadowDepth = 4, Direction = 270, Opacity = 0.18, Color = Color.FromRgb(0x1F, 0x1F, 0x50) },
+            Effect = new DropShadowEffect { BlurRadius = 30, ShadowDepth = 4, Direction = 270, Opacity = 0.18, Color = Color.FromRgb(0x1E, 0x2A, 0x50) },
         };
 
         var w = new Window

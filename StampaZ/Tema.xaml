@@ -2,12 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ============ BOJE ============ -->
-    <SolidColorBrush x:Key="Akcenat" Color="#534AB7"/>
-    <SolidColorBrush x:Key="AkcenatTamni" Color="#3C3489"/>
-    <SolidColorBrush x:Key="AkcenatSrednji" Color="#7F77DD"/>
-    <SolidColorBrush x:Key="AkcenatSvetli" Color="#EEEDFE"/>
-    <SolidColorBrush x:Key="AkcenatHover" Color="#F4F3FE"/>
-    <SolidColorBrush x:Key="AkcenatIzabran" Color="#E2E0FB"/>
+    <SolidColorBrush x:Key="Akcenat" Color="#2563EB"/>
+    <SolidColorBrush x:Key="AkcenatTamni" Color="#1E40AF"/>
+    <SolidColorBrush x:Key="AkcenatSrednji" Color="#60A5FA"/>
+    <SolidColorBrush x:Key="AkcenatSvetli" Color="#E8F0FE"/>
+    <SolidColorBrush x:Key="AkcenatHover" Color="#F3F7FE"/>
+    <SolidColorBrush x:Key="AkcenatIzabran" Color="#DBE7FD"/>
     <SolidColorBrush x:Key="Pozadina" Color="#F4F4F8"/>
     <SolidColorBrush x:Key="Kartica" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Ivica" Color="#E1E1EA"/>
@@ -324,7 +324,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="P" CornerRadius="4" Background="#CBCADA"/>
+                    <Border x:Name="P" CornerRadius="4" Background="#C8D3E6"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="P" Property="Background" Value="{StaticResource AkcenatSrednji}"/>
@@ -390,7 +390,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
-                        <Border x:Name="PART_Track" CornerRadius="3" Background="#ECEBF3"/>
+                        <Border x:Name="PART_Track" CornerRadius="3" Background="#E8EDF6"/>
                         <Border x:Name="PART_Indicator" CornerRadius="3" Background="{StaticResource AkcenatSrednji}"
                                 HorizontalAlignment="Left"/>
                     </Grid>
@@ -485,6 +485,11 @@
     <!-- ============ MENI ============ -->
     <Style TargetType="ContextMenu">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <!-- meni ne sme da nasledi font ikonica od dugmeta na kome je otvoren -->
+        <Setter Property="FontFamily" Value="{StaticResource Font}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="Foreground" Value="{StaticResource Tekst}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
@@ -525,6 +530,8 @@
     <!-- ============ TOOLTIP ============ -->
     <Style TargetType="ToolTip">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="FontFamily" Value="{StaticResource Font}"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="HasDropShadow" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -554,7 +561,7 @@
         <Setter Property="CornerRadius" Value="20"/>
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect BlurRadius="24" ShadowDepth="3" Direction="270" Opacity="0.07" Color="#1F1F50"/>
+                <DropShadowEffect BlurRadius="24" ShadowDepth="3" Direction="270" Opacity="0.07" Color="#1E2A50"/>
             </Setter.Value>
         </Setter>
     </Style>
