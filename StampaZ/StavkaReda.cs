@@ -33,7 +33,21 @@ public class StavkaReda : INotifyPropertyChanged
     public bool Pruga { get => _pruga; set { _pruga = value; Javi(nameof(Pruga)); } }
 
     string _status = "";
-    public string Status { get => _status; set { _status = value; Javi(nameof(Status)); } }
+    public string Status
+    {
+        get => _status;
+        set { _status = value; Javi(nameof(Status)); Javi(nameof(Stanje)); }
+    }
+
+    /// <summary>Za prikaz kruga: ceka / stampa / gotovo / greska.</summary>
+    public string Stanje => _status switch
+    {
+        "" => "ceka",
+        "✓" => "gotovo",
+        "✗" => "greska",
+        _ when _status.StartsWith("…") => "stampa",
+        _ => "ceka", // "✓ 1/3" (slozene kopije) - ceka sledeci krug
+    };
 
     public static readonly string[] PodrzaneEkstenzije =
     {

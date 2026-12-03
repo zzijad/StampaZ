@@ -62,12 +62,10 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         RedList.ItemsSource = _red;
-        VrsteList.ItemsSource = _vrste;
+        VrsteChips.ItemsSource = _vrste;
         RezultatiList.ItemsSource = _rez;
         _red.CollectionChanged += (_, _) => Prenumerisi();
 
-        KolonaLevo.Width = new GridLength(Math.Max(0.2, _pod.SirinaLevo), GridUnitType.Star);
-        KolonaDesno.Width = new GridLength(Math.Max(0.2, _pod.SirinaDesno), GridUnitType.Star);
 
         UcitajStampace();
         PitajCheck.IsChecked = _pod.PitajPreStampe;
@@ -95,7 +93,6 @@ public partial class MainWindow : Window
         PosaoCombo.ItemsSource = _pod.Poslovi.Select(p => p.Ime).ToList();
         PosaoCombo.SelectedItem = _pod.Aktivni.Ime;
         _ucitavanje = false;
-        PosaoInfo.Text = _pod.Poslovi.Count > 1 ? $"({_pod.Poslovi.Count} posla sačuvano)" : "";
     }
 
     void PrimeniPosao(Posao p)
@@ -104,7 +101,7 @@ public partial class MainWindow : Window
         FolderBox.Text = p.Folder ?? "";
         _vrste.Clear();
         foreach (var v in p.Vrste) _vrste.Add(new VrstaStavka(v.Naziv, v.Ukljuceno));
-        RedjanjeCombo.SelectedIndex = (int)p.Redjanje;
+        (p.Redjanje switch { NacinRedjanja.PoNazivu => RedNaziv, NacinRedjanja.PoDatumu => RedDatum, _ => RedSetovi }).IsChecked = true;
         SetoviBox.Text = p.Setovi ?? "";
         PretragaBox.Text = p.Pretraga ?? "";
         var stampaci = (StampacCombo.ItemsSource as List<string>) ?? new();
@@ -113,6 +110,7 @@ public partial class MainWindow : Window
         SlozenoCheck.IsChecked = p.Slozeno;
         SledeciCheck.IsChecked = p.PredjiNaSledeci;
         _ucitavanje = false;
+        OsveziHintove();
         UcitajFolder();
     }
 
@@ -129,8 +127,6 @@ public partial class MainWindow : Window
         p.Slozeno = SlozenoCheck.IsChecked == true;
         p.PredjiNaSledeci = SledeciCheck.IsChecked == true;
         _pod.PitajPreStampe = PitajCheck.IsChecked == true;
-        _pod.SirinaLevo = KolonaLevo.Width.Value;
-        _pod.SirinaDesno = KolonaDesno.Width.Value;
         _pod.Sacuvaj();
     }
 
@@ -146,22 +142,35 @@ public partial class MainWindow : Window
         StatusText.Text = $"Posao „{ime}“ učitan.";
     }
 
-    string? UpisanoIme(string radnja)
+    string? UpisanoIme(string naslov, string pocetno)
     {
-        var ime = PosaoCombo.Text.Trim();
-        if (ime == "" || _pod.Poslovi.Any(p => p.Ime.Equals(ime, StringComparison.OrdinalIgnoreCase)))
+        var ime = ImeDijalog.Pitaj(this, naslov, pocetno);
+        if (ime == null) return null;
+        ime = ime.Trim();
+        if (ime == "") return null;
+        if (_pod.Poslovi.Any(p => p.Ime.Equals(ime, StringComparison.OrdinalIgnoreCase) && p != _pod.Aktivni))
         {
-            MessageBox.Show(this, $"Za „{radnja}“ upiši NOVO ime posla u polje „Posao štampe“\n(npr. „Svedočanstva“, „Računi“…).",
-                "StampaZ", MessageBoxButton.OK, MessageBoxImage.Information);
-            PosaoCombo.Focus();
+            MessageBox.Show(this, $"Posao „{ime}“ već postoji.", "StampaZ", MessageBoxButton.OK, MessageBoxImage.Information);
             return null;
         }
         return ime;
     }
 
+    void PosaoMeni_Click(object sender, RoutedEventArgs e)
+    {
+        PosaoMeniBtn.ContextMenu.PlacementTarget = PosaoMeniBtn;
+        PosaoMeniBtn.ContextMenu.Placement = PlacementMode.Bottom;
+        PosaoMeniBtn.ContextMenu.IsOpen = true;
+    }
+
     void NoviPosao_Click(object sender, RoutedEventArgs e)
     {
-        if (_cts != null || UpisanoIme("Novi") is not { } ime) return;
+        if (_cts != null || UpisanoIme("Ime novog posla (npr. Svedočanstva, Računi):", "") is not { } ime) return;
+        if (_pod.Poslovi.Any(p => p.Ime.Equals(ime, StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show(this, $"Posao „{ime}“ već postoji.", "StampaZ");
+            return;
+        }
         ZapamtiPosao();
         var kopija = JsonSerializer.Deserialize<Posao>(JsonSerializer.Serialize(_pod.Aktivni))!;
         kopija.Ime = ime;
@@ -174,7 +183,7 @@ public partial class MainWindow : Window
 
     void PreimenujPosao_Click(object sender, RoutedEventArgs e)
     {
-        if (_cts != null || UpisanoIme("Preimenuj") is not { } ime) return;
+        if (_cts != null || UpisanoIme("Novo ime posla:", _pod.Aktivni.Ime) is not { } ime) return;
         _pod.Aktivni.Ime = ime;
         _pod.AktivniPosao = ime;
         ZapamtiPosao();
@@ -260,13 +269,64 @@ public partial class MainWindow : Window
         OsveziRezultate();
     }
 
-    NacinRedjanja Nacin() => (NacinRedjanja)Math.Max(0, RedjanjeCombo.SelectedIndex);
+    NacinRedjanja Nacin() =>
+        RedNaziv.IsChecked == true ? NacinRedjanja.PoNazivu :
+        RedDatum.IsChecked == true ? NacinRedjanja.PoDatumu : NacinRedjanja.PoSetovima;
+
+    string NazivNacina() => Nacin() switch
+    {
+        NacinRedjanja.PoNazivu => "po nazivu",
+        NacinRedjanja.PoDatumu => "po datumu izmene",
+        _ => "po setovima",
+    };
+
+    void OsveziHintove()
+    {
+        PretragaHint.Visibility = PretragaBox.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        SetoviHint.Visibility = SetoviBox.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+        NovaVrstaHint.Visibility = NovaVrstaBox.Text == "" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void NovaVrsta_TextChanged(object sender, TextChangedEventArgs e) => OsveziHintove();
+
+    void FolderOkvir_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject d && NadjiRoditelja<Button>(d) != null) return; // klik na ⟳
+        e.Handled = true;
+        IzaberiFolder_Click(sender, e);
+    }
+
+    static T? NadjiRoditelja<T>(DependencyObject d) where T : DependencyObject
+    {
+        while (d != null)
+        {
+            if (d is T t) return t;
+            d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
+                ? System.Windows.Media.VisualTreeHelper.GetParent(d)
+                : LogicalTreeHelper.GetParent(d);
+        }
+        return null;
+    }
+
+    void KopijeManje_Click(object sender, RoutedEventArgs e) => PromeniKopije(-1);
+    void KopijeVise_Click(object sender, RoutedEventArgs e) => PromeniKopije(+1);
+
+    void PromeniKopije(int d)
+    {
+        var k = int.TryParse(KopijeBox.Text, out var x) ? x : 1;
+        KopijeBox.Text = Math.Clamp(k + d, 1, 99).ToString();
+    }
 
     Rasporedjivac Napravi() => new(_vrste.Select(v => (v.Naziv, v.Ukljuceno)), Nacin());
 
-    void Kriterijum_TextChanged(object sender, TextChangedEventArgs e) { if (!_ucitavanje) OsveziRezultate(); }
+    void Kriterijum_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (PretragaHint == null) return;
+        OsveziHintove();
+        if (!_ucitavanje) OsveziRezultate();
+    }
 
-    void Redjanje_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    void Redjanje_Changed(object sender, RoutedEventArgs e)
     {
         if (_ucitavanje || RezultatiInfo == null) return;
         OsveziRezultate();
@@ -405,7 +465,7 @@ public partial class MainWindow : Window
         {
             RezultatiList.SelectedIndex = 0;
             RezultatiList.UpdateLayout();
-            (RezultatiList.ItemContainerGenerator.ContainerFromIndex(0) as ListViewItem)?.Focus();
+            (RezultatiList.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem)?.Focus();
             e.Handled = true;
         }
     }
@@ -445,16 +505,38 @@ public partial class MainWindow : Window
         ZapamtiPosao();
     }
 
-    void VrstaGore_Click(object sender, RoutedEventArgs e) => PomeriVrstu(-1);
-    void VrstaDole_Click(object sender, RoutedEventArgs e) => PomeriVrstu(+1);
+    // prevlacenje cipova za redosled
+    Point _cipStart;
+    VrstaStavka? _cipVuce;
 
-    void PomeriVrstu(int smer)
+    void Cip_MouseDown(object sender, MouseButtonEventArgs e)
     {
-        var i = VrsteList.SelectedIndex;
-        var j = i + smer;
-        if (i < 0 || j < 0 || j >= _vrste.Count) return;
-        _vrste.Move(i, j);
-        VrsteList.SelectedIndex = j;
+        _cipStart = e.GetPosition(this);
+        _cipVuce = (sender as FrameworkElement)?.DataContext as VrstaStavka;
+    }
+
+    void Cip_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_cipVuce == null || e.LeftButton != MouseButtonState.Pressed) return;
+        var p = e.GetPosition(this);
+        if (Math.Abs(p.X - _cipStart.X) < 6 && Math.Abs(p.Y - _cipStart.Y) < 6) return;
+        var v = _cipVuce;
+        _cipVuce = null;
+        DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(typeof(VrstaStavka), v), DragDropEffects.Move);
+    }
+
+    void Cip_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(VrstaStavka)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    void Cip_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(VrstaStavka)) is not VrstaStavka v) return;
+        if ((sender as FrameworkElement)?.DataContext is not VrstaStavka cilj || cilj == v) return;
+        _vrste.Move(_vrste.IndexOf(v), _vrste.IndexOf(cilj));
+        e.Handled = true;
         OsveziRezultate();
         ZapamtiPosao();
     }
@@ -469,7 +551,6 @@ public partial class MainWindow : Window
             return;
         }
         _vrste.Add(new VrstaStavka(v, true));
-        VrsteList.SelectedIndex = _vrste.Count - 1;
         NovaVrstaBox.Clear();
         OsveziRezultate();
         ZapamtiPosao();
@@ -482,10 +563,8 @@ public partial class MainWindow : Window
 
     void UkloniVrstu_Click(object sender, RoutedEventArgs e)
     {
-        if (VrsteList.SelectedItem is not VrstaStavka v) return;
-        var i = VrsteList.SelectedIndex;
+        if ((sender as FrameworkElement)?.DataContext is not VrstaStavka v) return;
         _vrste.Remove(v);
-        if (_vrste.Count > 0) VrsteList.SelectedIndex = Math.Min(i, _vrste.Count - 1);
         OsveziRezultate();
         ZapamtiPosao();
     }
@@ -495,7 +574,7 @@ public partial class MainWindow : Window
         var predlog = Rasporedjivac.PrepoznajVrste(_sviFajlovi);
         if (predlog.Count == 0)
         {
-            MessageBox.Show(this, "Iz naziva fajlova nisam mogao da prepoznam vrste.\nDodaj ih ručno (polje ispod liste + „+“).", "StampaZ");
+            MessageBox.Show(this, "Iz naziva fajlova nisam mogao da prepoznam vrste.\nDodaj ih ručno (polje „nova vrsta“ + „+“).", "StampaZ");
             return;
         }
         if (_vrste.Count > 0 && MessageBox.Show(this,
@@ -589,7 +668,8 @@ public partial class MainWindow : Window
             _red[i].Pruga = poSetovima && pruga;
         }
         PrazanRed.Visibility = _red.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        RedNaslov.Text = _red.Count == 0 ? "2.  Red za štampu" : $"2.  Red za štampu  ({_red.Count})";
+        RedBroj.Text = _red.Count.ToString();
+        RedBrojCip.Visibility = _red.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         if (_cts == null) StampajBtn.IsEnabled = _red.Count > 0;
     }
 
@@ -660,7 +740,7 @@ public partial class MainWindow : Window
         var redosled = poredjano.Select(i => poStavci.First(kv => ReferenceEquals(kv.Value, i)).Key).ToList();
         _red.Clear();
         foreach (var s in redosled) _red.Add(s);
-        StatusText.Text = "Red poređan: " + ((ComboBoxItem)RedjanjeCombo.SelectedItem).Content;
+        StatusText.Text = "Red poređan " + NazivNacina() + ".";
     }
 
     void Ukloni_Click(object sender, RoutedEventArgs e) => UkloniIzabrane();
@@ -843,18 +923,4 @@ public partial class MainWindow : Window
         PosaoCombo.IsEnabled = !traje;
         OsveziDugmad();
     }
-
-    // ================================================================ Raspored prozora
-
-    /// <summary>Kolona "Fajl" zauzima sav slobodan prostor liste (nema praznog mesta ni vodoravnog skrolovanja).</summary>
-    void Lista_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is not ListView lv || lv.View is not GridView gv) return;
-        var fajl = gv.Columns.FirstOrDefault(c => (c.Header as string) == "Fajl");
-        if (fajl == null) return;
-        var ostalo = gv.Columns.Where(c => c != fajl).Sum(c => c.ActualWidth);
-        fajl.Width = Math.Max(120, lv.ActualWidth - ostalo - SystemParameters.VerticalScrollBarWidth - 12);
-    }
-
-    void Splitter_DragCompleted(object sender, DragCompletedEventArgs e) => ZapamtiPosao();
 }
