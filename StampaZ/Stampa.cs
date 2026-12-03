@@ -101,6 +101,8 @@ public sealed class Stampa : IDisposable
 
     // ------------------------------------------------------------------ Word
 
+    bool _wordStampacPostavljen;
+
     void StampajWord(string putanja, int kopije)
     {
         if (_word == null)
@@ -108,27 +110,27 @@ public sealed class Stampa : IDisposable
             var tip = Type.GetTypeFromProgID("Word.Application")
                       ?? throw new InvalidOperationException("Microsoft Word nije instaliran.");
             _word = Activator.CreateInstance(tip)!;
-            _word.Visible = false;
+            _word.Visible = false; // ceo Word ostaje skriven
             _word.DisplayAlerts = 0;
-            if (!string.IsNullOrEmpty(_op.Stampac))
-            {
-                try
-                {
-                    // bira stampac samo za Word, bez menjanja podrazumevanog u Windows-u
-                    object wb = _word.WordBasic;
-                    wb.GetType().InvokeMember("FilePrintSetup", BindingFlags.InvokeMethod, null, wb,
-                        new object[] { _op.Stampac, 1 }, null, null, new[] { "Printer", "DoNotSetAsSysDefault" });
-                }
-                catch { _word.ActivePrinter = _op.Stampac; }
-            }
         }
 
         object? docObj = null;
         try
         {
+            // Dokument mora imati svoj prozor (Visible: true) - inace Word odbija PrintOut
+            // ("document window is not active"). Sam Word je skriven, pa se nista ne vidi.
             docObj = _word.Documents.Open(FileName: putanja, ConfirmConversions: false, ReadOnly: true,
-                AddToRecentFiles: false, Visible: false);
+                AddToRecentFiles: false, Visible: true);
             dynamic doc = docObj!;
+            try { doc.Activate(); } catch { }
+
+            // stampac se bira tek kada postoji aktivan dokument
+            if (!_wordStampacPostavljen && !string.IsNullOrEmpty(_op.Stampac))
+            {
+                PostaviWordStampac();
+                _wordStampacPostavljen = true;
+            }
+
             doc.PrintOut(Background: false, Copies: kopije); // ceka da posao ode stampacu
         }
         finally
@@ -138,6 +140,28 @@ public sealed class Stampa : IDisposable
                 try { ((dynamic)docObj).Close(SaveChanges: 0); } catch { }
                 Marshal.FinalReleaseComObject(docObj);
             }
+        }
+    }
+
+    void PostaviWordStampac()
+    {
+        try
+        {
+            // bira stampac samo za Word, bez menjanja podrazumevanog u Windows-u
+            object wb = _word!.WordBasic;
+            wb.GetType().InvokeMember("FilePrintSetup", BindingFlags.InvokeMethod, null, wb,
+                new object[] { _op.Stampac!, 1 }, null, null, new[] { "Printer", "DoNotSetAsSysDefault" });
+            return;
+        }
+        catch { }
+        try
+        {
+            // rezervna varijanta (menja i podrazumevani, koji se na kraju vraca)
+            _word!.ActivePrinter = _op.Stampac;
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException($"Word ne može da izabere štampač „{_op.Stampac}“: {ex.Message}", ex);
         }
     }
 
