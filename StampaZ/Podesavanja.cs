@@ -29,6 +29,7 @@ public class Podesavanja
     public List<Posao> Poslovi { get; set; } = new();
     public string? AktivniPosao { get; set; }
     public double SirinaLevo { get; set; } = 1;
+    public bool PitajPreStampe { get; set; } = true;
     public double SirinaDesno { get; set; } = 1;
 
     // ---- polja iz verzije 2.x (samo za prelazak na poslove) ----

@@ -70,6 +70,7 @@ public partial class MainWindow : Window
         KolonaDesno.Width = new GridLength(Math.Max(0.2, _pod.SirinaDesno), GridUnitType.Star);
 
         UcitajStampace();
+        PitajCheck.IsChecked = _pod.PitajPreStampe;
         OsveziPoslove();
         PrimeniPosao(_pod.Aktivni);
         Prenumerisi();
@@ -127,6 +128,7 @@ public partial class MainWindow : Window
         p.Kopije = int.TryParse(KopijeBox.Text, out var k) && k > 0 ? k : 1;
         p.Slozeno = SlozenoCheck.IsChecked == true;
         p.PredjiNaSledeci = SledeciCheck.IsChecked == true;
+        _pod.PitajPreStampe = PitajCheck.IsChecked == true;
         _pod.SirinaLevo = KolonaLevo.Width.Value;
         _pod.SirinaDesno = KolonaDesno.Width.Value;
         _pod.Sacuvaj();
@@ -747,6 +749,23 @@ public partial class MainWindow : Window
         var op = new OpcijeStampe(StampacCombo.SelectedItem as string, kopije, SlozenoCheck.IsChecked == true);
         ZapamtiPosao();
 
+        // potvrda (slucajni Enter) i provera da li je stampac ukljucen
+        var stanje = StanjeStampaca(op.Stampac);
+        if (PitajCheck.IsChecked == true || stanje != null)
+        {
+            var listova = op.Slozeno ? $"{stavke.Count} dokument(a) × {kopije}" : $"{stavke.Count} dokument(a)" + (kopije > 1 ? $", po {kopije} kopije" : "");
+            var poruka = $"Poslati na štampu {listova}?\n\nŠtampač: {op.Stampac ?? "podrazumevani"}";
+            if (stanje != null)
+                poruka += $"\n\n⚠ {stanje}\nAko nastaviš, poslovi čekaju u redu štampača i izaći će kad ga uključiš.";
+            if (MessageBox.Show(this, poruka, "StampaZ – štampa", MessageBoxButton.YesNo,
+                    stanje != null ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                    stanje != null ? MessageBoxResult.No : MessageBoxResult.Yes) != MessageBoxResult.Yes)
+            {
+                StatusText.Text = "Štampa otkazana.";
+                return false;
+            }
+        }
+
         foreach (var s in stavke) s.Status = "";
         var cts = new CancellationTokenSource();
         _cts = cts;
@@ -783,6 +802,30 @@ public partial class MainWindow : Window
             ? "Zaustavljeno."
             : $"Gotovo – {stavke.Count} dokument(a) poslato na štampu, redom.";
         return !otkazano;
+    }
+
+    /// <summary>Opis problema sa stampacem (iskljucen, nema papira...) ili null ako je sve u redu.</summary>
+    static string? StanjeStampaca(string? ime)
+    {
+        try
+        {
+            using var server = new LocalPrintServer();
+            using var q = string.IsNullOrEmpty(ime)
+                ? LocalPrintServer.GetDefaultPrintQueue()
+                : server.GetPrintQueues(new[] { EnumeratedPrintQueueTypes.Local, EnumeratedPrintQueueTypes.Connections })
+                        .FirstOrDefault(x => x.FullName == ime);
+            if (q == null) return "Štampač nije pronađen.";
+            q.Refresh();
+            if (q.IsOffline) return "Štampač je isključen ili nije povezan (offline).";
+            if (q.IsNotAvailable) return "Štampač nije dostupan.";
+            if (q.IsPaused) return "Štampač je pauziran u Windows-u.";
+            if (q.IsPaperOut) return "U štampaču nema papira.";
+            if (q.IsPaperJammed) return "U štampaču je zaglavljen papir.";
+            if (q.IsDoorOpened) return "Štampač je otvoren.";
+            if (q.IsInError) return "Štampač javlja grešku.";
+            return null;
+        }
+        catch { return null; } // ne mozemo da proverimo - ne smetamo
     }
 
     void Zaustavi_Click(object sender, RoutedEventArgs e)

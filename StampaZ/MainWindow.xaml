@@ -272,6 +272,8 @@
                 <TextBox x:Name="KopijeBox" Width="40" Text="1" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
                 <CheckBox x:Name="SlozenoCheck" Content="složeno" VerticalAlignment="Center" Margin="8,0,0,0"
                           ToolTip="Uključeno: ceo red pa ponovo (1,2,3, 1,2,3)&#10;Isključeno: svaki dokument više puta zaredom (1,1, 2,2, 3,3)"/>
+                <CheckBox x:Name="PitajCheck" Content="pitaj pre štampe" VerticalAlignment="Center" Margin="14,0,0,0"
+                          ToolTip="Pre slanja na štampač traži potvrdu (štiti od slučajnog Enter-a).&#10;Ako je štampač isključen, upozorenje se prikazuje uvek."/>
             </StackPanel>
         </DockPanel>
     </Grid>

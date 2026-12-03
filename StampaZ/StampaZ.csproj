@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>StampaZ</AssemblyName>
     <RootNamespace>StampaZ</RootNamespace>
-    <Version>3.0.1</Version>
+    <Version>3.0.2</Version>
     <Product>StampaZ</Product>
     <Description>Stampa vise dokumenata tacno redom (Word, Excel, PDF, slike)</Description>
     <ApplicationIcon>app.ico</ApplicationIcon>
