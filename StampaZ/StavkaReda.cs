@@ -29,6 +29,9 @@ public class StavkaReda : INotifyPropertyChanged
     int _redni;
     public int Redni { get => _redni; set { _redni = value; Javi(nameof(Redni)); } }
 
+    bool _pruga;
+    public bool Pruga { get => _pruga; set { _pruga = value; Javi(nameof(Pruga)); } }
+
     string _status = "";
     public string Status { get => _status; set { _status = value; Javi(nameof(Status)); } }
 
